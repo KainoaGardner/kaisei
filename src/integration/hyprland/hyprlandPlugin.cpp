@@ -34,6 +34,8 @@ HANDLE g_pluginHandle = nullptr;
 static std::unique_ptr<core::Registry> g_registry;
 static CFunctionHook* g_renderHook = nullptr;
 static std::atomic<bool> g_shuttingDown{false};
+static Vector2D g_scrollDelta{0.0, 0.0};
+static CHyprSignalListener g_scrollListener;
 
 typedef CRegion (*renderPass_t)(Render::CRenderPass*, const CRegion&);
 static renderPass_t g_pOriginalRenderPass = nullptr;
@@ -103,6 +105,7 @@ static CRegion hook_renderPass(Render::CRenderPass* thisptr, const CRegion& dama
         monitor->m_pixelSize
     );
     g_renderer->setMousePosition(static_cast<float>(mousePos.x), static_cast<float>(mousePos.y));
+    g_renderer->setScroll(static_cast<float>(g_scrollDelta.x), static_cast<float>(g_scrollDelta.y));
 
     g_renderer->render(tex->m_texID, glFB->getFBID(),
                       monitor->m_pixelSize.x, monitor->m_pixelSize.y);
@@ -279,6 +282,15 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         g_pOriginalRenderPass = (renderPass_t)g_renderHook->m_original;
         spdlog::debug("Successfully hooked CRenderPass::render()");
 
+        g_scrollListener = Event::bus()->m_events.input.mouse.axis.listen(
+            [](IPointer::SAxisEvent event, Event::SCallbackInfo& info) {
+                if (event.axis == WL_POINTER_AXIS_VERTICAL_SCROLL)
+                    g_scrollDelta.y += event.delta;
+                else if (event.axis == WL_POINTER_AXIS_HORIZONTAL_SCROLL)
+                    g_scrollDelta.x += event.delta;
+            }
+        );
+
         spdlog::info("Kaisei Hyprland plugin initialized successfully");
 
     } catch (const std::exception& e) {
@@ -302,6 +314,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
 
     spdlog::debug("Setting shutdown flag...");
     g_shuttingDown.store(true);
+    g_scrollListener.reset();
 
     if (g_renderer) {
         spdlog::debug("Disabling renderer...");

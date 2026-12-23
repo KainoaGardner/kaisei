@@ -24,6 +24,7 @@ public:
 
     void render(uint32_t inputTexture, uint32_t outputFbo, uint32_t width, uint32_t height);
     void setMousePosition(float x, float y);
+    void setScroll(float x, float y);
 
     void checkPresetFileChange();
     void loadCurrentPreset();
@@ -35,6 +36,7 @@ private:
 
     std::string currentPreset_;
     bool enabled_;
+    bool backendInitialized_;
 
     int inotifyFd_;
     int watchFd_;

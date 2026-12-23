@@ -115,6 +115,8 @@ MultiPassRenderer::MultiPassRenderer(backend::Backend& backend, core::ModuleLoad
       mouseY_(0.0f),
       mouseLeftButton_(false),
       mouseRightButton_(false),
+      scrollX_(0.0f),
+      scrollY_(0.0f),
       randomEngine_(std::random_device{}()),
       randomDist_(0.0f, 1.0f)
     {
@@ -528,6 +530,7 @@ void MultiPassRenderer::setAutomaticUniforms(uint32_t program, uint32_t inputTex
     backend_.setUniformVec2(program, "u_inputSize", static_cast<float>(inputWidth), static_cast<float>(inputHeight));
 
     backend_.setUniformVec2(program, "u_mouse", mouseX_, mouseY_);
+    backend_.setUniformVec2(program, "u_scroll", scrollX_, scrollY_);
     backend_.setUniformVec4(program, "u_mouseButtons",
         mouseLeftButton_ ? 1.0f : 0.0f,
         mouseRightButton_ ? 1.0f : 0.0f,

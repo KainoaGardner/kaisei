@@ -19,11 +19,8 @@ struct TextureSlotState {
 };
  
 HyprlandRenderer::HyprlandRenderer(core::Registry& registry)
-    : registry_(registry), enabled_(false), inotifyFd_(-1), watchFd_(-1) {
+    : registry_(registry), enabled_(false), backendInitialized_(false), inotifyFd_(-1), watchFd_(-1) {
     backend_ = std::make_unique<HyprlandOpenGLBackend>();
-    if (!backend_->initialize()) {
-        throw std::runtime_error("Failed to initialize Hyprland backend");
-    }
 
     const char* homeDir = std::getenv("HOME");
     if (homeDir) {
@@ -59,6 +56,11 @@ HyprlandRenderer::~HyprlandRenderer() {
 void HyprlandRenderer::setMousePosition(float x, float y) {
     if (renderer_)
         renderer_->setMousePosition(x, y);
+}
+
+void HyprlandRenderer::setScroll(float x, float y) {
+    if (renderer_)
+        renderer_->setScroll(x, y);
 }
 
 void HyprlandRenderer::loadPreset(const std::string& name) {
@@ -112,6 +114,14 @@ void HyprlandRenderer::render(uint32_t inputTexture, uint32_t outputFbo, uint32_
 
     if (!enabled_ || !renderer_) {
         return;
+    }
+
+    if (!backendInitialized_) {
+        if (!backend_->initialize()) {
+            spdlog::error("Failed to initialize Hyprland backend");
+            return;
+        }
+        backendInitialized_ = true;
     }
 
     #ifndef GL_TEXTURE_EXTERNAL_OES

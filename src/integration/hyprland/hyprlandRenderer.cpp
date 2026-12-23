@@ -56,6 +56,11 @@ HyprlandRenderer::~HyprlandRenderer() {
     spdlog::debug("HyprlandRenderer destroyed");
 }
 
+void HyprlandRenderer::setMousePosition(float x, float y) {
+    if (renderer_)
+        renderer_->setMousePosition(x, y);
+}
+
 void HyprlandRenderer::loadPreset(const std::string& name) {
     registry_.reload();
 

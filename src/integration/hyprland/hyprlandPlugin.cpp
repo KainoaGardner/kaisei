@@ -14,13 +14,16 @@
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/SharedDefs.hpp>
-#include <hyprland/src/helpers/Monitor.hpp>
+#include <hyprland/src/output/Monitor.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Framebuffer.hpp>
 #include <hyprland/src/render/Texture.hpp>
 #include <hyprland/src/render/gl/GLFramebuffer.hpp>
 #include <hyprland/src/render/pass/Pass.hpp>
+#include <hyprland/src/managers/input/InputManager.hpp>
+#include <hyprland/src/helpers/math/Math.hpp>
 
 namespace kaisei::integration::hyprland {
 
@@ -36,7 +39,7 @@ typedef CRegion (*renderPass_t)(Render::CRenderPass*, const CRegion&);
 static renderPass_t g_pOriginalRenderPass = nullptr;
 
 static void damageAllMonitors() {
-    for (auto& m : g_pCompositor->m_monitors) {
+    for (auto& m : State::monitorState()->monitors()) {
         g_pHyprRenderer->damageMonitor(m);
     }
 }
@@ -92,6 +95,14 @@ static CRegion hook_renderPass(Render::CRenderPass* thisptr, const CRegion& dama
     oldBlend = glIsEnabled(GL_BLEND);
     oldDepthTest = glIsEnabled(GL_DEPTH_TEST);
     oldScissorTest = glIsEnabled(GL_SCISSOR_TEST);
+
+    Vector2D mousePos = g_pInputManager->getMouseCoordsInternal() - monitor->m_position;
+    mousePos *= monitor->m_scale;
+    mousePos = mousePos.transform(
+        Math::wlTransformToHyprutils(monitor->m_transform),
+        monitor->m_pixelSize
+    );
+    g_renderer->setMousePosition(static_cast<float>(mousePos.x), static_cast<float>(mousePos.y));
 
     g_renderer->render(tex->m_texID, glFB->getFBID(),
                       monitor->m_pixelSize.x, monitor->m_pixelSize.y);

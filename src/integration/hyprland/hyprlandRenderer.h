@@ -25,6 +25,7 @@ public:
     void render(uint32_t inputTexture, uint32_t outputFbo, uint32_t width, uint32_t height);
     void setMousePosition(float x, float y);
     void setScroll(float x, float y);
+    void setScrollPosition(float xPos, float xNeg, float yPos, float yNeg);
 
     void checkPresetFileChange();
     void loadCurrentPreset();

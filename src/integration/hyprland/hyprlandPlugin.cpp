@@ -10,6 +10,7 @@
 #include "integration/hyprland/hyprlandServer.h"
 #include "core/registry.h"
 #include "utils/format.h"
+#include <algorithm>
 
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/event/EventBus.hpp>
@@ -35,6 +36,8 @@ static std::unique_ptr<core::Registry> g_registry;
 static CFunctionHook* g_renderHook = nullptr;
 static std::atomic<bool> g_shuttingDown{false};
 static Vector2D g_scrollDelta{0.0, 0.0};
+static double g_scrollXPos = 0.0, g_scrollXNeg = 0.0;
+static double g_scrollYPos = 0.0, g_scrollYNeg = 0.0;
 static CHyprSignalListener g_scrollListener;
 
 typedef CRegion (*renderPass_t)(Render::CRenderPass*, const CRegion&);
@@ -106,6 +109,9 @@ static CRegion hook_renderPass(Render::CRenderPass* thisptr, const CRegion& dama
     );
     g_renderer->setMousePosition(static_cast<float>(mousePos.x), static_cast<float>(mousePos.y));
     g_renderer->setScroll(static_cast<float>(g_scrollDelta.x), static_cast<float>(g_scrollDelta.y));
+    g_renderer->setScrollPosition(
+        static_cast<float>(g_scrollXPos), static_cast<float>(g_scrollXNeg),
+        static_cast<float>(g_scrollYPos), static_cast<float>(g_scrollYNeg));
 
     g_renderer->render(tex->m_texID, glFB->getFBID(),
                       monitor->m_pixelSize.x, monitor->m_pixelSize.y);
@@ -284,10 +290,15 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
         g_scrollListener = Event::bus()->m_events.input.mouse.axis.listen(
             [](IPointer::SAxisEvent event, Event::SCallbackInfo& info) {
-                if (event.axis == WL_POINTER_AXIS_VERTICAL_SCROLL)
+                if (event.axis == WL_POINTER_AXIS_VERTICAL_SCROLL) {
                     g_scrollDelta.y += event.delta;
-                else if (event.axis == WL_POINTER_AXIS_HORIZONTAL_SCROLL)
+                    g_scrollYPos = std::max(0.0, g_scrollYPos + event.delta);
+                    g_scrollYNeg = std::max(0.0, g_scrollYNeg - event.delta);
+                } else if (event.axis == WL_POINTER_AXIS_HORIZONTAL_SCROLL) {
                     g_scrollDelta.x += event.delta;
+                    g_scrollXPos = std::max(0.0, g_scrollXPos + event.delta);
+                    g_scrollXNeg = std::max(0.0, g_scrollXNeg - event.delta);
+                }
             }
         );
 

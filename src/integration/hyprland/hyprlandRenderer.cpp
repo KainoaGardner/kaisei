@@ -63,6 +63,11 @@ void HyprlandRenderer::setScroll(float x, float y) {
         renderer_->setScroll(x, y);
 }
 
+void HyprlandRenderer::setScrollPosition(float xPos, float xNeg, float yPos, float yNeg) {
+    if (renderer_)
+        renderer_->setScrollPosition(xPos, xNeg, yPos, yNeg);
+}
+
 void HyprlandRenderer::loadPreset(const std::string& name) {
     registry_.reload();
 

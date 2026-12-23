@@ -32,6 +32,9 @@ public:
     void setMousePosition(float x, float y) { mouseX_ = x; mouseY_ = y; }
     void setMouseButtons(bool left, bool right) { mouseLeftButton_ = left; mouseRightButton_ = right; }
     void setScroll(float x, float y) { scrollX_ = x; scrollY_ = y; }
+    void setScrollPosition(float xPos, float xNeg, float yPos, float yNeg) {
+        scrollXPos_ = xPos; scrollXNeg_ = xNeg; scrollYPos_ = yPos; scrollYNeg_ = yNeg;
+    }
 
     void reload();
 
@@ -71,6 +74,10 @@ private:
     bool mouseRightButton_;
     float scrollX_;
     float scrollY_;
+    float scrollXPos_;
+    float scrollXNeg_;
+    float scrollYPos_;
+    float scrollYNeg_;
     std::mt19937 randomEngine_;
     std::uniform_real_distribution<float> randomDist_;
 
